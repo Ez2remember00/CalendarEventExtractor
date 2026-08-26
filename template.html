@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendar Event Extractor</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --border: #dfe3e8;
+    --text: #1c2126;
+    --muted: #667085;
+    --accent: #2f6feb;
+    --accent-hover: #2558c4;
+    --ok: #1a7f37;
+    --warn: #b45309;
+    --danger: #c4291d;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 80px; }
+  header.app-header { margin-bottom: 28px; }
+  header.app-header h1 { font-size: 1.6rem; margin: 0 0 6px; }
+  header.app-header p { color: var(--muted); margin: 0; max-width: 640px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 1.05rem;
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .hidden { display: none !important; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .tab-btn {
+    background: none; border: none; padding: 8px 14px; cursor: pointer;
+    font-size: 0.9rem; color: var(--muted); border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .dropzone:hover, .dropzone.drag { border-color: var(--accent); background: #f0f5ff; }
+  .dropzone input[type=file] { display: none; }
+  .dropzone .icon { font-size: 1.8rem; margin-bottom: 8px; }
+  textarea {
+    width: 100%; min-height: 140px; padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem; resize: vertical;
+  }
+  button {
+    font-family: inherit; font-size: 0.88rem; cursor: pointer;
+    border-radius: 8px; border: 1px solid var(--border);
+    padding: 9px 16px; background: white; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: white; font-weight: 600; }
+  button.primary:hover { background: var(--accent-hover); }
+  button.primary:disabled { background: #a9c0ec; border-color: #a9c0ec; cursor: not-allowed; }
+  button.ghost { background: transparent; }
+  button + button { margin-left: 8px; }
+  .row-actions { margin-top: 14px; }
+  .status-line { margin-top: 10px; font-size: 0.85rem; color: var(--muted); min-height: 1.2em; }
+  .status-line.err { color: var(--danger); }
+  .status-line.ok { color: var(--ok); }
+  table.data-table {
+    width: 100%; border-collapse: collapse; font-size: 0.83rem;
+    display: block; overflow-x: auto; white-space: nowrap;
+  }
+  table.data-table th, table.data-table td {
+    border: 1px solid var(--border); padding: 6px 8px; text-align: left;
+  }
+  table.data-table th { background: #f0f2f5; font-weight: 600; white-space: normal; }
+  table.data-table select { font-size: 0.8rem; padding: 3px; width: 100%; }
+  table.data-table td.sample { color: var(--muted); font-size: 0.78rem; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 14px; margin-top: 16px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .field input[type=text], .field input[type=number] {
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem;
+  }
+  .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  .badge {
+    display: inline-block; font-size: 0.72rem; padding: 2px 8px; border-radius: 100px;
+    background: #eef2ff; color: var(--accent); font-weight: 600; margin-left: 6px;
+  }
+  .preview-table input[type=text] {
+    width: 100%; border: 1px solid transparent; background: transparent; font-size: 0.82rem;
+    padding: 3px 4px; border-radius: 4px;
+  }
+  .preview-table input[type=text]:hover, .preview-table input[type=text]:focus {
+    border-color: var(--border); background: white; outline: none;
+  }
+  .preview-table td.excluded { opacity: 0.4; }
+  .summary-line { font-size: 0.85rem; margin-bottom: 12px; }
+  .summary-line strong { color: var(--text); }
+  details.instructions summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+  details.instructions { margin-top: 4px; }
+  details.instructions .provider { margin-top: 14px; }
+  details.instructions .provider h3 { font-size: 0.9rem; margin: 0 0 4px; }
+  details.instructions ol { margin: 4px 0; padding-left: 20px; font-size: 0.85rem; color: var(--text); }
+  footer.note { font-size: 0.78rem; color: var(--muted); text-align: center; margin-top: 24px; }
+  .loading-overlay {
+    display: none; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted);
+  }
+  .loading-overlay.active { display: flex; }
+  .spinner {
+    width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  a.download-link {
+    display: inline-block; padding: 10px 18px; background: var(--ok); color: white;
+    border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem;
+  }
+  a.download-link:hover { background: #146129; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app-header">
+    <h1>Calendar Event Extractor</h1>
+    <p>Pull events out of a PDF, Excel/CSV file, or a webpage, then export a standard .ics file you can import into iCloud, Google Calendar, or Outlook. Everything runs locally in this browser tab — nothing is uploaded anywhere.</p>
+  </header>
+
+  <div class="card">
+    <h2><span class="step-num">1</span> Give it something to read</h2>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="file">Upload a file</button>
+      <button class="tab-btn" data-tab="paste">Paste text / table</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-file">
+      <div class="dropzone" id="dropzone">
+        <div class="icon">📄</div>
+        <div><strong>Click to choose a file</strong> or drag it here</div>
+        <div class="hint">PDF, Excel (.xlsx/.xls), CSV, or a saved webpage (.html)</div>
+        <input type="file" id="fileInput" accept=".pdf,.xlsx,.xls,.csv,.html,.htm">
+      </div>
+      <div id="sheetSelectWrap" class="hidden" style="margin-top:14px;">
+        <label style="font-size:0.85rem;font-weight:600;">Sheet:</label>
+        <select id="sheetSelect"></select>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-paste">
+      <textarea id="pasteArea" placeholder="Paste a table copied from a webpage or spreadsheet, or paste plain text listing dates/events, one per line."></textarea>
+      <div class="row-actions">
+        <button class="primary" id="parsePasteBtn">Extract from pasted content</button>
+      </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div><span id="loadingText">Working…</span></div>
+    <div class="status-line" id="inputStatus"></div>
+  </div>
+
+  <div class="card hidden" id="mappingCard">
+    <h2><span class="step-num">2</span> Check what goes where</h2>
+    <p class="hint">I've guessed which column is which — fix any that are wrong. Columns set to "Ignore" are left out.</p>
+    <div style="overflow-x:auto;">
+      <table class="data-table" id="mappingTable"></table>
+    </div>
+
+    <div id="teamModeWrap" class="hidden" style="margin-top:16px; padding:12px; background:#f0f5ff; border-radius:8px;">
+      <div class="field">
+        <label>This looks like a Home/Away schedule. Type your team/side's name (or part of it) to auto-build titles like "vs Opponent" — leave blank for "Home vs Away".</label>
+        <input type="text" id="myTeamInput" placeholder="e.g. Gartner">
+      </div>
+    </div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label>Default event length (minutes, used when there's no end time)</label>
+        <input type="number" id="defaultDuration" value="60" min="5" step="5">
+      </div>
+      <div class="field">
+        <label>Time zone for these events</label>
+        <input type="text" id="timezoneInput">
+        <div class="hint">Standard zone name, e.g. America/Chicago</div>
+      </div>
+    </div>
+
+    <div class="row-actions">
+      <button class="primary" id="buildPreviewBtn">Build preview →</button>
+    </div>
+    <div class="status-line" id="mappingStatus"></div>
+  </div>
+
+  <div class="card hidden" id="previewCard">
+    <h2><span class="step-num">3</span> Review events</h2>
+    <div class="summary-line" id="previewSummary"></div>
+    <div style="overflow-x:auto;">
+      <table class="data-table preview-table" id="previewTable"></table>
+    </div>
+
+    <div class="field-grid" style="margin-top:18px;">
+      <div class="field">
+        <label>File name</label>
+        <input type="text" id="filenameInput" value="calendar-events.ics">
+      </div>
+    </div>
+
+    <div class="row-actions">
+      <button class="primary" id="generateIcsBtn">Generate .ics file</button>
+      <button class="ghost" id="copyIcsBtn">Copy .ics text</button>
+    </div>
+    <div id="downloadWrap" class="hidden" style="margin-top:16px;">
+      <a href="#" id="downloadLink" class="download-link" download="calendar-events.ics">⬇ Download calendar-events.ics</a>
+    </div>
+    <div class="status-line" id="previewStatus"></div>
+  </div>
+
+  <div class="card">
+    <details class="instructions">
+      <summary>How to import the .ics file into your calendar</summary>
+      <div class="provider">
+        <h3>Apple / iCloud Calendar</h3>
+        <ol>
+          <li>On Mac: open the Calendar app, then File → Import…, and choose the downloaded .ics file.</li>
+          <li>On iPhone/iPad: AirDrop or email the file to yourself and tap it, or open it from the Files app — it will offer to add the events.</li>
+        </ol>
+      </div>
+      <div class="provider">
+        <h3>Google Calendar</h3>
+        <ol>
+          <li>Go to calendar.google.com, click the gear icon → Settings.</li>
+          <li>Under "Import & export" (left sidebar), click Import.</li>
+          <li>Select the .ics file, choose which calendar to add the events to, and click Import.</li>
+        </ol>
+      </div>
+      <div class="provider">
+        <h3>Outlook</h3>
+        <ol>
+          <li>Desktop app: File → Open & Export → Import/Export → "Import an iCalendar (.ics) file" → select the file.</li>
+          <li>Outlook.com: Settings → View all Outlook settings → Calendar → Shared calendars → Import calendar → upload the .ics file.</li>
+        </ol>
+      </div>
+    </details>
+  </div>
+
+  <footer class="note">Runs entirely in your browser — your files are never uploaded anywhere.</footer>
+</div>
+
+<!-- Base64-encoded third-party libraries (decoded and loaded at startup) -->
+<script id="lib-pdfjs-b64" type="text/plain">__PDFJS_B64__</script>
+<script id="lib-pdfworker-b64" type="text/plain">__PDFWORKER_B64__</script>
+<script id="lib-xlsx-b64" type="text/plain">__XLSX_B64__</script>
+
+<script>
+__APP_JS__
+</script>
+</body>
+</html>

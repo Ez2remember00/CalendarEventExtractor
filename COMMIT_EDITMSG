@@ -1,0 +1,6 @@
+Initial commit: Calendar Event Extractor
+
+Single-file offline tool that extracts events from a PDF, Excel/CSV, or
+webpage and exports a standard .ics file for iCloud, Google Calendar, and
+Outlook. Includes build script (inlines pdf.js + SheetJS) and a Playwright
+end-to-end test suite validated against a real sample schedule.

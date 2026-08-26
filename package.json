@@ -1,0 +1,19 @@
+{
+  "name": "calendar-event-extractor",
+  "version": "1.0.0",
+  "description": "Extract events from a PDF, spreadsheet, or webpage and export a standard .ics file for iCloud, Google Calendar, and Outlook. Ships as a single offline HTML file.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node test/run-tests.js"
+  },
+  "dependencies": {
+    "pdfjs-dist": "3.11.174",
+    "xlsx": "0.18.5"
+  },
+  "devDependencies": {
+    "node-ical": "^0.19.0",
+    "playwright": "^1.45.0"
+  }
+}
